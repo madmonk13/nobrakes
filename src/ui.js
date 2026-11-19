@@ -54,13 +54,15 @@ export class UI {
       this.h.pause(false);
       this.h.endRun();
     };
+    $('btn-tip-prefs').onclick = () => this.showPrefs();
+    $('btn-tip-close').onclick = () => $('tip').classList.add('hidden');
     $('btn-reset').onclick = () => {
       if (confirm('Reset your best score and distance?')) this.h.reset();
     };
   }
 
   show(screen) {
-    for (const id of ['menu', 'results', 'prefs', 'help', 'pause']) $(id).classList.toggle('hidden', id !== screen);
+    for (const id of ['menu', 'results', 'prefs', 'help', 'pause', 'tip']) $(id).classList.toggle('hidden', id !== screen);
     this.prefsOpen = screen === 'prefs';
     this.helpOpen = screen === 'help';
   }
@@ -121,6 +123,10 @@ export class UI {
       this.h.sensitivity(this.save.touchSensitivity);
       this.showSensitivity();
     };
+  }
+
+  tipOpen() {
+    return !$('tip').classList.contains('hidden');
   }
 
   showPrefs() {
@@ -235,7 +241,8 @@ export class UI {
     el.classList.add('show');
   }
 
-  showResults(r, save) {
+  // tip: also pop the "Having trouble?" card over the results
+  showResults(r, save, tip = false) {
     this.save = save;
     $('res-title').textContent = r.newBest ? 'New high score!' : r.conked ? 'Totaled!' : r.crash ? 'Wrecked!' : 'Run over';
     const why = CRASH_LINES[r.crash]?.(r.detail) || '';
@@ -254,5 +261,6 @@ export class UI {
     $('res-best').textContent = fmt(save.best);
     this.setMode('results');
     this.show('results');
+    $('tip').classList.toggle('hidden', !tip);
   }
 }

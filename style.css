@@ -162,10 +162,15 @@ html, body {
   line-height: 36px;
   text-align: center;
 }
-#btn-pause { top: calc(56px + env(safe-area-inset-top)); }
+/* pause on the left, mute on the right */
+#btn-pause {
+  right: auto;
+  left: calc(12px + env(safe-area-inset-left));
+}
 @media (max-width: 600px) {
-  /* the HUD spans the full width on phones; sit under its right end */
-  #btn-mute { top: calc(68px + env(safe-area-inset-top)); }
+  /* the HUD spans the full width on phones; sit just below it */
+  #btn-mute,
+  #btn-pause { top: calc(122px + env(safe-area-inset-top)); }
 }
 
 /* ---------- Start hint & nitro indicator ---------- */
@@ -229,6 +234,7 @@ html, body {
 }
 
 /* ---------- Overlays ---------- */
+.overlay.tip { background: rgba(18, 48, 74, 0.45); }
 .overlay {
   position: fixed;
   inset: 0;
@@ -265,6 +271,7 @@ h1 {
 h1 span { color: var(--accent); }
 h2 { margin: 0; font-size: 26px; }
 .tag { margin: -6px 0 4px; color: var(--ink-soft); }
+.menu-note { margin: 0; font-size: 14px; color: var(--ink-soft); }
 
 .pill-row { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
 .pill {

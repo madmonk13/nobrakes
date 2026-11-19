@@ -18,6 +18,7 @@ const UP = new THREE.Vector3(0, 1, 0);
 const START_Z = -4; // the car waits on the start line here
 const START_X = -1.8; // on a lane line, between the middle lanes
 const COUNT_STEP = 0.6; // seconds per countdown beat
+const SHORT_RUN_M = 200; // wrecking before this far on a touch screen suggests the steering settings
 const CRASH_TIME = 2.4; // seconds to watch the wreck before the results
 const CONK_TIME = 3.2; // ...or to watch it roll to a stop after it conks out
 const NITRO_REFILL = 0.5; // share of a full tank in each refill bottle
@@ -229,6 +230,8 @@ function score(r) {
     + r.closePoints + r.cones * CONE_POINTS;
 }
 
+let tipShown = false; // the "Having trouble?" tip comes up at most once a visit
+
 function endRun() {
   mode = 'results';
   const distance = Math.max(0, Math.floor(run.maxZ));
@@ -239,12 +242,14 @@ function endRun() {
   save.bestDistance = Math.max(save.bestDistance, distance);
   writeSave(save);
   sfx.runEnd(newBest);
+  const tip = !tipShown && !!body.crashed && distance < SHORT_RUN_M && input.touched;
+  if (tip) tipShown = true;
   ui.showResults({
     distance, boost: Math.floor(run.boostM), coins: run.coins, coinValue: COIN_POINTS, coinPoints: run.coins * COIN_POINTS,
     air: run.air, gaps: run.gaps, gapPoints: run.gaps * GAP_POINTS, close: run.close,
     closePoints: run.closePoints, cones: run.cones, conePoints: run.cones * CONE_POINTS, total, newBest,
     crash: body.crashed?.kind ?? null, detail: body.crashed?.detail ?? null, conked: !!body.crashed?.conked,
-  }, save);
+  }, save, tip);
 }
 
 // ---------- pause ----------
@@ -290,7 +295,7 @@ input.onKeyDown = (code) => {
     }
     return;
   }
-  if ((mode === 'menu' || mode === 'results') && !ui.prefsOpen && !ui.helpOpen && (code === 'Enter' || code === 'Space')) startCourse();
+  if ((mode === 'menu' || mode === 'results') && !ui.prefsOpen && !ui.helpOpen && !ui.tipOpen() && (code === 'Enter' || code === 'Space')) startCourse();
 };
 
 // ---------- per-mode updates ----------

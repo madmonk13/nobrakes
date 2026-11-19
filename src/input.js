@@ -11,6 +11,7 @@ export class Input {
     this.steerPx = STEER_PX;
     this.pointers = new Map(); // id -> { startX, x, y }
     this.steerId = null; // the pointer that steers
+    this.touched = false; // a finger has been on the screen (not just a mouse)
     this.onKeyDown = null;
     this.onPointerDown = null;
 
@@ -29,6 +30,7 @@ export class Input {
     });
 
     canvas.addEventListener('pointerdown', (e) => {
+      if (e.pointerType === 'touch') this.touched = true;
       canvas.setPointerCapture(e.pointerId);
       this.pointers.set(e.pointerId, { startX: e.clientX, x: e.clientX, y: e.clientY });
       if (this.steerId === null) this.steerId = e.pointerId;

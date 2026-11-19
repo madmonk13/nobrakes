@@ -62,6 +62,7 @@
         <div class="pill">🏆 Best <b id="menu-best">0</b></div>
         <div class="pill">🏁 Furthest <b id="menu-dist">0 m</b></div>
       </div>
+      <p class="menu-note">Drag to steer. Hold a second finger down for nitro.</p>
       <button id="btn-play" class="btn primary">Drive!</button>
       <button id="btn-prefs" class="btn">⚙️ Settings</button>
       <button id="btn-help" class="btn">❓ How to play</button>
@@ -124,6 +125,16 @@
       <div class="pill-row"><div class="pill">🏆 Best <b id="res-best">0</b></div></div>
       <button id="btn-again" class="btn primary">Drive again</button>
       <button id="btn-menu" class="btn">Menu</button>
+    </div>
+  </div>
+
+  <!-- Tip after a very short run on a touch screen (over the results) -->
+  <div id="tip" class="overlay tip hidden">
+    <div class="card">
+      <h2>Having trouble?</h2>
+      <p class="tag">Steering sensitivity can be adjusted in the settings.</p>
+      <button id="btn-tip-prefs" class="btn primary">⚙️ Settings</button>
+      <button id="btn-tip-close" class="btn">Not now</button>
     </div>
   </div>
 
