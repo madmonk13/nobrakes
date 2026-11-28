@@ -47,9 +47,10 @@ function cruiseAt(z) {
 // ---------- renderer & scene ----------
 const canvas = document.getElementById('game');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+// 1.5 looks as sharp as 2-3x on a phone for well under half the pixels
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
 renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.shadowMap.type = THREE.PCFShadowMap;
 
 const scene = new THREE.Scene();
 
@@ -59,7 +60,7 @@ const hemi = new THREE.HemisphereLight(0xe2f2ff, 0xb4c6da, 1.7);
 scene.add(hemi);
 const sun = new THREE.DirectionalLight(0xfff3dd, 2.0);
 sun.castShadow = true;
-sun.shadow.mapSize.set(2048, 2048);
+sun.shadow.mapSize.set(1024, 1024);
 Object.assign(sun.shadow.camera, { left: -40, right: 40, top: 40, bottom: -40, near: 1, far: 220 });
 sun.shadow.bias = -0.0005;
 scene.add(sun, sun.target);
@@ -141,6 +142,8 @@ scene.add(car.group);
 
 const input = new Input(canvas);
 input.setSensitivity(save.touchSensitivity);
+input.bindNitro(document.getElementById('btn-nitro'));
+document.body.classList.toggle('nitro-right', save.nitroSide === 'right');
 let mode = 'menu'; // menu | ready | run | crash | results
 let run = null;
 let accumulator = 0;
@@ -174,13 +177,18 @@ const ui = new UI({
     input.setSensitivity(k);
     writeSave(save);
   },
+  nitroSide: (side) => {
+    document.body.classList.toggle('nitro-right', side === 'right');
+    writeSave(save);
+  },
   reset: () => {
-    const { style, colors, touchSensitivity } = save; // resetting scores keeps the car, its paint job and your controls
+    const { style, colors, touchSensitivity, nitroSide } = save; // resetting scores keeps the car, its paint job and your controls
     clearSave();
     save = defaultSave();
     save.style = style;
     save.colors = colors;
     save.touchSensitivity = touchSensitivity;
+    save.nitroSide = nitroSide;
     writeSave(save);
     newCourse();
     ui.showMenu(save);
@@ -723,11 +731,32 @@ function resize() {
 window.addEventListener('resize', resize);
 resize();
 
+// Frame pacing: play runs at 60fps and the menu, results and pause at 30, landing on whole
+// display refreshes, so 90/120 Hz screens draw every other refresh instead of doubling the work.
+let refresh = 1000 / 60; // ms between display refreshes, measured below
+let rafPrev = 0;
+const rafGaps = [];
+function noteRefresh(now) {
+  const d = now - rafPrev;
+  rafPrev = now;
+  if (d <= 2 || d >= 60) return;
+  rafGaps.push(d);
+  if (rafGaps.length < 45) return;
+  rafGaps.sort((a, b) => a - b);
+  refresh = rafGaps[22];
+  rafGaps.length = 0;
+}
+function frameGap(idle) {
+  const want = idle ? 1000 / 30 : 1000 / 60;
+  const k = Math.max(1, Math.floor(want / refresh + 0.25)); // refreshes per drawn frame
+  return k * refresh - refresh * 0.5;
+}
+
 let last = performance.now();
-const IDLE_FRAME_MS = 30; // the menu and results only need ~30fps behind the overlay
 function frame(now) {
   requestAnimationFrame(frame);
-  if ((paused || (mode === 'menu' || mode === 'results')) && now - last < IDLE_FRAME_MS) return;
+  noteRefresh(now);
+  if (now - last < frameGap(paused || mode === 'menu' || mode === 'results')) return;
   const dt = Math.min(0.05, (now - last) / 1000);
   last = now;
   if (paused) {

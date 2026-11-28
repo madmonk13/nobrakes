@@ -23,7 +23,7 @@ If you add a file under `src/`, add it to `SHELL` in `sw.js`, and bump `CACHE` o
 ## How it plays
 
 - **Steer:** drag left and right, or use ←/→ or A/D. Let go and the wheel straightens itself.
-- **Nitro:** hold two fingers on the screen (the first still steers), or hold ↑, W, Space or Shift. Your top speed goes up by a third and every metre on nitro scores double, but the steering gets twitchier. A full tank lasts 5 seconds of burn; blue nitro bottles floating over the road (about one every 250 m) each refill half a tank, and only show up when the tank isn't full. The Nitro meter is under the HUD.
+- **Nitro:** hold the NITRO button in the bottom corner (left by default, right in Settings), or hold ↑, W, Space or Shift. Your top speed goes up by a third and every metre on nitro scores double, but the steering gets twitchier. A full tank lasts 5 seconds of burn; blue nitro bottles floating over the road (about one every 250 m) each refill half a tank, and only show up when the tank isn't full. The Nitro meter is under the HUD.
 - **No brakes:** the car always pulls toward its cruising speed, which climbs from about 54 mph to about 125 mph over the first 7 km. ↓ just squeaks.
 - **Damage:** the Car meter starts full and every hit takes a bite out of it: how much depends on how fast you were closing on the thing you hit (in the direction you hit it) and how hard it is. Clipping a car you're passing or the guardrail costs a little; rear-ending a slow semi costs a lot; a concrete barrier head-on at speed can finish you in one go. Barrels, hay bales, crates and lost tyres you smash straight through; barriers, machinery, broken-down cars, rocks and traffic you bounce off, with the nose knocked aside so you can slide clear. Very hard landings dent it a little too. Chrome wrenches floating over the road (about one every 600 m) each repair 25 points, and only show up once the car is damaged. Below half it starts smoking, the paint dulls, the bumper sags and the spoiler works loose, and below a quarter the engine misfires.
 - **Conking out:** when the meter hits zero the run is over. If the last hit was a small one the engine just dies and the car rolls to a stop in a cloud of steam; if it was a big one, it's a full tumbling wreck. Driving off a collapsed bridge is always the end.
@@ -32,7 +32,7 @@ If you add a file under `src/`, add it to `SHELL` in `sw.js`, and bump `CACHE` o
 - **Collapsed bridges** ("BRIDGE OUT") cut the road over a river canyon. Hit a ramp at the edge to jump it; barricades mark where there's no ramp.
 - **Oil slicks** make the tyres slide. **Turbo pads** fire you forward. **Cones** and warning triangles just go flying (5 points each).
 - **Scenery** changes every 1.5 km: farm country, desert, red rock canyon, forest, a mountain pass, then the city, and round again. In the canyon and on the mountain pass the road runs through a cut between steep banks, and only there do rock slides block lanes and boulders roll across the road. Day turns to night and rain showers come and go; after dark every car's tail lights glow and its headlights throw a pool of light on the road ahead (faked with additive glow quads, not real lights, so night costs next to nothing).
-- **Settings:** pick your car (Coupe, Muscle, Hot Hatch, Pickup, Supercar or Roadster), its paint, stripes and rims, and how sharply touch steering responds. The styles are only skin deep: every car has the same size hitbox and handles the same.
+- **Settings:** pick your car (Coupe, Muscle, Hot Hatch, Pickup, Supercar or Roadster), its paint, stripes and rims, how sharply touch steering responds, and which bottom corner the NITRO button sits in. The styles are only skin deep: every car has the same size hitbox and handles the same.
 - **Score:** 1 point per metre (2 on nitro), 25 per close call (passing a vehicle with less than 0.9 m to spare), 50 for flying right over one, 100 per bridge jumped, 5 per cone, plus an airtime bonus. Your best score and furthest distance are saved.
 
 ## Layout
@@ -45,7 +45,7 @@ If you add a file under `src/`, add it to `SHELL` in `sw.js`, and bump `CACHE` o
 | `src/vehicles.js` | Low-poly traffic models (sedan, hatchback, SUV, pickup, van, box truck, bus, semi) and broken-down cars |
 | `src/car.js` | The player's car in six body styles, and its animation (steering, roll, nitro flames, visible damage, wreck tumble) |
 | `src/physics.js` | Car physics: gravity, the always-on engine and nitro tank, steering and grip, guardrails, collisions and damage |
-| `src/input.js` | Keyboard and touch: dragging steers, a second finger down fires the nitro |
+| `src/input.js` | Keyboard and touch: dragging steers, the on-screen NITRO button fires the nitro |
 | `src/ui.js` | HUD (with the Car and Nitro meters), start hint and results |
 | `src/scenery.js` | Distant mountains, clouds, tyre smoke, damage smoke and steam, guardrail sparks |
 | `src/effects.js` | Coin pickup animation, crash debris, knocked cones |

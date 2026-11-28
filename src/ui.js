@@ -39,7 +39,7 @@ const PALETTE = [
 
 export class UI {
   constructor(handlers) {
-    this.h = handlers; // { play, endRun, pause, reset, style(id), colors(colors), sensitivity(k) }
+    this.h = handlers; // { play, endRun, pause, reset, style(id), colors(colors), sensitivity(k), nitroSide(side) }
     this.lastScore = -1;
     this.prefsOpen = false; // the preferences panel is up; main.js frames the car close-up
     this.helpOpen = false; // the how-to-play panel is up
@@ -47,7 +47,6 @@ export class UI {
     $('btn-play').onclick = () => this.h.play();
     $('btn-again').onclick = () => this.h.play();
     $('btn-menu').onclick = () => this.showMenu(this.save);
-    $('btn-end').onclick = () => this.h.endRun();
     $('btn-pause').onclick = () => this.h.pause(true);
     $('btn-resume').onclick = () => this.h.pause(false);
     $('btn-pause-end').onclick = () => {
@@ -112,8 +111,17 @@ export class UI {
       this.h.colors(this.save.colors);
       this.save.touchSensitivity = DEFAULT_SENSITIVITY;
       this.h.sensitivity(DEFAULT_SENSITIVITY);
+      this.save.nitroSide = 'left';
+      this.h.nitroSide('left');
       this.refreshPrefs();
     };
+    for (const b of document.querySelectorAll('.side-chip')) {
+      b.onclick = () => {
+        this.save.nitroSide = b.dataset.side;
+        this.h.nitroSide(b.dataset.side);
+        this.refreshPrefs();
+      };
+    }
     const sens = $('sens');
     sens.min = SENS_MIN;
     sens.max = SENS_MAX;
@@ -155,6 +163,7 @@ export class UI {
   refreshPrefs() {
     this.showSensitivity();
     for (const b of document.querySelectorAll('.style-chip')) b.classList.toggle('selected', b.dataset.style === this.save.style);
+    for (const b of document.querySelectorAll('.side-chip')) b.classList.toggle('selected', b.dataset.side === this.save.nitroSide);
     for (const row of document.querySelectorAll('.pref[data-pref]')) {
       const current = this.save.colors[row.dataset.pref];
       let matched = false;
@@ -181,7 +190,7 @@ export class UI {
   setMode(mode) {
     const playing = mode === 'ready' || mode === 'run' || mode === 'crash';
     $('hud').classList.toggle('hidden', !playing);
-    $('btn-end').classList.toggle('hidden', mode !== 'run');
+    $('btn-nitro').classList.toggle('hidden', mode !== 'run');
     $('btn-pause').classList.toggle('hidden', mode !== 'run');
     $('hint').classList.toggle('hidden', mode !== 'ready');
     if (mode !== 'menu') this.show(null);
@@ -213,6 +222,9 @@ export class UI {
     nm.querySelector('.fill').style.transform = `scaleX(${body.nitro})`;
     nm.classList.toggle('on', body.boosting);
     nm.classList.toggle('empty', body.nitro <= 0);
+    const nb = $('btn-nitro');
+    nb.classList.toggle('on', body.boosting);
+    nb.classList.toggle('empty', body.nitro <= 0);
   }
 
   // the car took a hit: shake the damage meter
@@ -230,7 +242,7 @@ export class UI {
   // the Paused card covers the game; the in-run buttons step aside while it's up
   showPause(on) {
     this.show(on ? 'pause' : null);
-    for (const id of ['btn-pause', 'btn-end']) $(id).classList.toggle('hidden', on);
+    for (const id of ['btn-pause', 'btn-nitro']) $(id).classList.toggle('hidden', on);
   }
 
   toast(text) {

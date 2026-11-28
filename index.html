@@ -43,11 +43,11 @@
     <div id="hud-best" class="hud-sub"></div>
   </div>
   <div id="hud-boost">NITRO</div>
-  <button id="btn-end" class="small-btn hidden">End run</button>
+  <button id="btn-nitro" class="hidden" aria-label="Nitro">NITRO</button>
 
   <!-- Start hint, shown during the countdown -->
   <div id="hint" class="hidden">
-    <div class="hint-touch">Drag to steer · hold a second finger down for nitro · grab blue bottles to refill it</div>
+    <div class="hint-touch">Drag to steer · hold NITRO to boost · grab blue bottles to refill it</div>
     <div class="hint-keys">←/→ steer · hold ↑ or Space for nitro · grab blue bottles to refill it</div>
   </div>
 
@@ -62,7 +62,7 @@
         <div class="pill">🏆 Best <b id="menu-best">0</b></div>
         <div class="pill">🏁 Furthest <b id="menu-dist">0 m</b></div>
       </div>
-      <p class="menu-note">Drag to steer. Hold a second finger down for nitro.</p>
+      <p class="menu-note">Drag to steer. Hold the NITRO button for a boost.</p>
       <button id="btn-play" class="btn primary">Drive!</button>
       <button id="btn-prefs" class="btn">⚙️ Settings</button>
       <button id="btn-help" class="btn">❓ How to play</button>
@@ -76,7 +76,7 @@
       <h2>How to play</h2>
       <div class="howto">
         <div><b>Steer:</b> drag left/right, or ←/→ and A/D. Let go and the wheel straightens up.</div>
-        <div><b>Nitro:</b> hold two fingers on the screen (steer with the first), or hold ↑, W, Space or Shift. Faster, and every metre on nitro scores double, but the steering gets twitchy. A full tank lasts 5 seconds; grab the blue nitro bottles on the road to top it up.</div>
+        <div><b>Nitro:</b> hold the NITRO button (you can move it to the right in Settings), or hold ↑, W, Space or Shift. Faster, and every metre on nitro scores double, but the steering gets twitchy. A full tank lasts 5 seconds; grab the blue nitro bottles on the road to top it up.</div>
         <div><b>No brakes.</b> The car speeds up on its own and keeps getting faster the further you go. Pressing ↓ won't help.</div>
         <div><b>Damage:</b> every hit costs health, more the faster and harder it is. Clipping a car you're overtaking or a barrel hurts a little; a concrete barrier head-on at full speed is the end. When the meter runs out the car is totaled. Grab the wrenches on the road to patch it up.</div>
         <div><b>Bridge out:</b> hit a ramp in front of a collapsed bridge to jump it. Miss the ramp and you're in the river.</div>
@@ -100,6 +100,13 @@
         <div class="pref-label">Touch steering <span id="sens-value" class="pref-value"></span></div>
         <input id="sens" type="range" aria-label="Touch steering sensitivity">
         <div class="slider-ends"><span>Gentle</span><span>Sharp</span></div>
+      </div>
+      <div class="pref" id="pref-nitro-side">
+        <div class="pref-label">Nitro button</div>
+        <div class="styles">
+          <button class="side-chip" data-side="left">Left</button>
+          <button class="side-chip" data-side="right">Right</button>
+        </div>
       </div>
       <button id="btn-prefs-done" class="btn primary">Done</button>
       <button id="btn-prefs-reset" class="link-btn">Reset settings</button>

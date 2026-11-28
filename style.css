@@ -173,6 +173,36 @@ html, body {
   #btn-pause { top: calc(122px + env(safe-area-inset-top)); }
 }
 
+/* thumb-sized nitro button, bottom left (or right, in Settings); touch screens only */
+#btn-nitro {
+  position: fixed;
+  left: calc(20px + env(safe-area-inset-left));
+  bottom: calc(24px + env(safe-area-inset-bottom));
+  width: 84px;
+  height: 84px;
+  border-radius: 50%;
+  border: 3px solid rgba(255, 255, 255, 0.85);
+  background: rgba(31, 124, 200, 0.75);
+  color: #fff;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  box-shadow: 0 6px 18px rgba(18, 48, 74, 0.3);
+  touch-action: none;
+  transition: transform 0.08s, background 0.08s;
+}
+body.nitro-right #btn-nitro {
+  left: auto;
+  right: calc(20px + env(safe-area-inset-right));
+}
+#btn-nitro.held { transform: scale(0.94); }
+#btn-nitro.on { background: rgba(95, 184, 232, 0.95); }
+#btn-nitro.empty { opacity: 0.45; }
+@media (pointer: fine) {
+  #btn-nitro { display: none; }
+}
+
 /* ---------- Start hint & nitro indicator ---------- */
 #hint {
   position: fixed;
@@ -345,6 +375,11 @@ h2 { margin: 0; font-size: 26px; }
   border: 0; background: var(--chip, rgba(0, 0, 0, 0.07)); color: var(--ink);
 }
 .style-chip.selected { background: var(--ink); color: #fff; }
+.side-chip {
+  font: inherit; font-size: 13px; font-weight: 600; padding: 6px 14px; border-radius: 999px; cursor: pointer;
+  border: 0; background: rgba(0, 0, 0, 0.07); color: var(--ink);
+}
+.side-chip.selected { background: var(--ink); color: #fff; }
 .swatch {
   position: relative;
   width: 32px;
