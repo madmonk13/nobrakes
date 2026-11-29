@@ -276,8 +276,16 @@ document.addEventListener('visibilitychange', () => {
 
 // ---------- sound controls ----------
 const muteBtn = document.getElementById('btn-mute');
+// speaker with sound waves, or with a cross when muted
+function muteIcon(muted) {
+  const line = 'fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"';
+  const waves = muted
+    ? `<path d="M16 9l6 6M22 9l-6 6" ${line}/>`
+    : `<path d="M15.5 8.5a5 5 0 0 1 0 7" ${line}/><path d="M18 6a9 9 0 0 1 0 12" ${line}/>`;
+  return `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 9v6h4l5 4V5L7 9H3z"/>${waves}</svg>`;
+}
 function showMute() {
-  muteBtn.textContent = sfx.muted ? '🔇' : '🔊';
+  muteBtn.innerHTML = muteIcon(sfx.muted);
   muteBtn.setAttribute('aria-label', sfx.muted ? 'Unmute sound' : 'Mute sound');
 }
 function toggleMute() {

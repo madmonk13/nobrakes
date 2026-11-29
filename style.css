@@ -155,12 +155,28 @@ html, body {
   bottom: auto;
   top: calc(12px + env(safe-area-inset-top));
   right: calc(12px + env(safe-area-inset-right));
-  width: 36px;
-  height: 36px;
+  width: 52px;
+  height: 52px;
   padding: 0;
-  font-size: 17px;
-  line-height: 36px;
-  text-align: center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: none;
+  color: #ddd3ee;
+  opacity: 0.9;
+  transition: opacity 0.15s;
+}
+#btn-mute:hover,
+#btn-pause:hover { opacity: 1; }
+#btn-mute svg,
+#btn-pause svg {
+  width: 42px;
+  height: 42px;
+  display: block;
+  overflow: visible;
+  /* dark outline and soft halo so the light icons read against bright sky or dark road */
+  filter: drop-shadow(1px 0 0 #000) drop-shadow(-1px 0 0 #000) drop-shadow(0 1px 0 #000) drop-shadow(0 -1px 0 #000)
+    drop-shadow(0 0 3px rgba(0, 0, 0, 0.55));
 }
 /* pause on the left, mute on the right */
 #btn-pause {
