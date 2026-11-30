@@ -82,6 +82,7 @@
         <div><b>Bridge out:</b> hit a ramp in front of a collapsed bridge to jump it. Miss the ramp and you're in the river.</div>
         <div><b>Oil</b> makes you slide. <b>Turbo pads</b> fire you forward. Cones are fair game.</div>
         <div><b>Score:</b> 1 per metre (2 on nitro), 25 per close call, 50 for flying over a car, 100 per bridge jumped, plus an airtime bonus.</div>
+        <div><b>View:</b> drive from behind the car or from in it, over the bonnet: pick in Settings, or press C.</div>
         <div><b>Sound:</b> M or the speaker button to mute.</div>
       </div>
       <button id="btn-help-close" class="btn primary">Got it</button>
@@ -100,6 +101,13 @@
         <div class="pref-label">Touch steering <span id="sens-value" class="pref-value"></span></div>
         <input id="sens" type="range" aria-label="Touch steering sensitivity">
         <div class="slider-ends"><span>Gentle</span><span>Sharp</span></div>
+      </div>
+      <div class="pref pref-inline">
+        <div class="pref-label">View</div>
+        <div class="styles" id="view-chips">
+          <button class="side-chip" data-view="chase">Behind</button>
+          <button class="side-chip" data-view="car">In the car</button>
+        </div>
       </div>
       <div class="pref" id="pref-nitro-side">
         <div class="pref-label">Nitro button</div>

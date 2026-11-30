@@ -10,12 +10,11 @@
 import * as THREE from 'three';
 import { DEFAULT_COLORS, DEFAULT_STYLE } from './save.js';
 import { tailMat, headMat, glassMat } from './vehicles.js';
-import { glowGeometry, glowMesh, beamGeometry, beamMesh, setBeam } from './nightlights.js';
+import { glowGeometry, glowMesh } from './nightlights.js';
 
 export const CAR_L = 4.4;
 export const CAR_W = 1.9;
 const PIVOT_Y = 0.6;
-const BEAM_LEN = 26; // how far the headlights reach on an empty road
 
 // Side profiles (z forward, y up), extruded across the car's width. `cabin` gives the indexes
 // of the cowl, the front and back of the roof, and the rear deck, which the windows are drawn
@@ -137,6 +136,21 @@ function profileGeo(points, width, lift = 0) {
   return g;
 }
 
+// a strip over the top of a run of profile points (z, y), `half` wide either side of x, lifted
+// `lift` clear of the body, facing both ways
+function hoodGeo(points, half, x, lift) {
+  const v = [];
+  for (let k = 0; k + 1 < points.length; k++) {
+    const [za, ya] = points[k], [zb, yb] = points[k + 1];
+    const ar = [x - half, ya + lift, za], al = [x + half, ya + lift, za], bl = [x + half, yb + lift, zb], br = [x - half, yb + lift, zb];
+    v.push(...ar, ...al, ...bl, ...ar, ...bl, ...br, ...ar, ...bl, ...al, ...ar, ...br, ...bl);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3));
+  g.computeVertexNormals();
+  return g;
+}
+
 function box(w, h, d, x, y, z) {
   return new THREE.BoxGeometry(w, h, d).translate(x, y, z);
 }
@@ -160,7 +174,7 @@ export function buildCar(styleName = DEFAULT_STYLE) {
   const flameCoreMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.9, depthWrite: false });
 
   // the parts of the current body style, rebuilt whenever the style changes
-  let style, bumper, wing, beam, flames, wheels, wheelR;
+  let style, bumper, wing, flames, wheels, wheelR, cockpit;
   const geos = [];
 
   function build(name) {
@@ -179,6 +193,17 @@ export function buildCar(styleName = DEFAULT_STYLE) {
     add(profileGeo(S.body, CAR_W), paint);
     if (S.cabin) add(profileGeo(glassProfile(S.body, S.cabin), CAR_W + 0.02), glassMat, false);
     for (const sx of [-0.18, 0.18]) add(profileGeo(S.body, 0.2, 0.012).translate(sx, 0, 0), stripe, false);
+    // the bonnet and dashboard as seen from the driver's seat, shown only in the in-car view (see
+    // setInside): from in there the body's own panels are seen from behind, so they don't draw
+    const hoodPts = [2, 3, 4].map((k) => S.body[k]); // the nose's top edge back to the windscreen
+    const [cz, cy] = S.body[4];
+    cockpit = [
+      add(hoodGeo(hoodPts, CAR_W / 2 - 0.02, 0, 0.01), paint, false),
+      ...[-0.18, 0.18].map((sx) => add(hoodGeo(hoodPts, 0.1, sx, 0.02), stripe, false)),
+      // the dashboard: flat from the foot of the windscreen back to just short of the driver
+      add(hoodGeo([[cz, cy], [cz - 1.3, cy]], CAR_W / 2, 0, -0.01), dark, false),
+    ];
+    for (const m of cockpit) m.visible = false;
 
     // front bumper hangs from its left end, so it can droop at the right when it's damaged
     const [byF, bzF, byR, bzR] = S.bumper;
@@ -208,12 +233,10 @@ export function buildCar(styleName = DEFAULT_STYLE) {
     }
     S.extras?.(add, mats);
 
-    // after dark: tail-light halos, and the beams of the headlights on the road ahead
+    // after dark: tail-light halos
     const glowGeo = glowGeometry({ tails: [-1, 1].map((sx) => [sx * 0.62, ty, tz]) });
-    const beamGeo = beamGeometry({ len: BEAM_LEN, lampX: 0.62 });
-    geos.push(glowGeo, beamGeo);
-    beam = beamMesh(beamGeo, bzF - 0.5, BEAM_LEN);
-    tilt.add(glowMesh(glowGeo), beam);
+    geos.push(glowGeo);
+    tilt.add(glowMesh(glowGeo));
 
     // boost flames out of the exhausts
     flames = [];
@@ -271,11 +294,28 @@ export function buildCar(styleName = DEFAULT_STYLE) {
   }
 
   build(styleName);
+  let inside = false;
 
   return {
     group,
     setStyle(name) {
       build(name);
+      this.setInside(inside);
+    },
+    // where the driver's eyes are, in the car's own frame (z forward, y up, +x the left side):
+    // on the left, a little back from the foot of the windscreen and high enough to see the bonnet
+    eye() {
+      const [cz, cy] = style.body[4];
+      return [0.35, cy + 0.32, cz - 0.5];
+    },
+    // from the driver's seat only the painted bodywork and the light halos are drawn: the glass, the stripes (slabs through the middle of the body) and the
+    // rest would all be in the way, or seen from inside out
+    setInside(on) {
+      inside = on;
+      tilt.traverse((m) => {
+        if (!m.isMesh) return;
+        m.visible = cockpit.includes(m) ? on : !on || m.material === paint || m.material.blending === THREE.AdditiveBlending;
+      });
     },
     setColors(c) {
       basePaint.set(c.body);
@@ -284,10 +324,6 @@ export function buildCar(styleName = DEFAULT_STYLE) {
       const d = shownDamage;
       shownDamage = -1;
       showDamage(Math.max(0, d));
-    },
-    // how far the road is clear ahead of the headlights: the beams stop short of what's in front
-    setBeam(free, dt) {
-      setBeam(beam, free, dt);
     },
     // a hit: the body shudders
     dent() {

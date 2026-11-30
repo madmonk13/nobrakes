@@ -6,6 +6,8 @@
 const MUTE_KEY = 'nobrakes.muted';
 const COIN_STEPS = [0, 2, 4, 7, 9, 12, 14, 16, 19]; // pentatonic climb for coin streaks
 const GEAR = 14; // m/s per gear, for the engine note
+const CABIN_HZ = 650; // how muffled the outside sounds are from in the car (lower: more so)
+const CABIN_GAIN = 1.6; // and how much louder to make them to make up for it
 
 function loadMuted() {
   try {
@@ -58,6 +60,19 @@ export class Sfx {
     this.master = ctx.createGain();
     this.master.gain.value = this.muted ? 0 : 0.8;
     this.master.connect(comp);
+    // the cabin: everything from outside the car (engine, tyres, wind) comes through the body
+    // and the glass, so it all passes two gentle lowpasses that keep the rumble and take the edge off
+    this.cabin = ctx.createBiquadFilter();
+    this.cabin.type = 'lowpass';
+    this.cabin.frequency.value = CABIN_HZ;
+    this.cabin.Q.value = 0.5;
+    const cabin2 = ctx.createBiquadFilter();
+    cabin2.type = 'lowpass';
+    cabin2.frequency.value = CABIN_HZ * 1.4;
+    cabin2.Q.value = 0.5;
+    const cabinGain = ctx.createGain();
+    cabinGain.gain.value = CABIN_GAIN; // (making up the loudness the muffling takes away)
+    this.cabin.connect(cabin2).connect(cabinGain).connect(this.master);
 
     // two seconds of white noise, shared by every noisy sound
     const len = ctx.sampleRate * 2;
@@ -77,25 +92,46 @@ export class Sfx {
     rumbleLp.frequency.value = 160;
     this.rumbleGain = ctx.createGain();
     this.rumbleGain.gain.value = 0;
-    this.rumble.connect(rumbleLp).connect(this.rumbleGain).connect(this.master);
+    this.rumble.connect(rumbleLp).connect(this.rumbleGain).connect(this.cabin);
     this.rumble.start();
 
-    // engine: two oscillators through a lowpass, pitched by revs through the gears
+    // engine: a firing-note sawtooth, a sub an octave down and a slightly detuned second
+    // harmonic, roughened by a pulse at half the firing rate (the putter of the cylinders), then
+    // two lowpasses in a row for a smooth roll-off. The cutoff follows the revs and the throttle:
+    // bright and growly under load, muffled off the gas.
     this.engineLp = ctx.createBiquadFilter();
     this.engineLp.type = 'lowpass';
-    this.engineLp.frequency.value = 600;
-    this.engineLp.Q.value = 2;
+    this.engineLp.frequency.value = 500;
+    this.engineLp.Q.value = 0.9;
+    this.engineLp2 = ctx.createBiquadFilter();
+    this.engineLp2.type = 'lowpass';
+    this.engineLp2.frequency.value = 500;
+    this.engineLp2.Q.value = 0.5;
+    this.engineRough = ctx.createGain();
+    this.engineRough.gain.value = 0.8;
     this.engineGain = ctx.createGain();
     this.engineGain.gain.value = 0;
-    this.engineLp.connect(this.engineGain).connect(this.master);
-    this.engine = [['sawtooth', 1], ['square', 0.5]].map(([type, mult]) => {
+    this.engineLp.connect(this.engineLp2).connect(this.engineRough).connect(this.engineGain).connect(this.cabin);
+    this.engine = [['sawtooth', 1, 0.6], ['triangle', 0.5, 0.9], ['sawtooth', 2.008, 0.22]].map(([type, mult, level]) => {
       const o = ctx.createOscillator();
       o.type = type;
       o.frequency.value = 60 * mult;
-      o.connect(this.engineLp);
+      const g = ctx.createGain();
+      g.gain.value = level;
+      o.connect(g).connect(this.engineLp);
       o.start();
       return { o, mult };
     });
+    // the putter: a square wave at half the firing rate wobbling the level a little
+    this.putter = ctx.createOscillator();
+    this.putter.type = 'square';
+    this.putter.frequency.value = 30;
+    const putterDepth = ctx.createGain();
+    putterDepth.gain.value = 0.18;
+    this.putter.connect(putterDepth).connect(this.engineRough.gain);
+    this.putter.start();
+    this.gear = 0;
+    this.shift = 0; // a moment of lift-off at each gear change
     this.kick();
   }
 
@@ -120,7 +156,7 @@ export class Sfx {
     filter.Q.value = q;
     const gain = this.ctx.createGain();
     gain.gain.value = 0;
-    src.connect(filter).connect(gain).connect(this.master);
+    src.connect(filter).connect(gain).connect(this.cabin); // (the driving loops are all outside the car)
     src.start(0, Math.random() * 1.5);
     return { filter, gain };
   }
@@ -169,11 +205,21 @@ export class Sfx {
 
     // engine revs climb through each gear and drop on the shift; it idles before the start
     const g = Math.floor(speed / GEAR);
-    const rev = speed > 0 ? 0.3 + 0.7 * ((speed % GEAR) / GEAR) * Math.max(0.5, 1 - g * 0.04) : 0.15;
+    if (g !== this.gear) {
+      if (g > this.gear && s.running) this.shift = 0.14; // the clutch: a short lift on the way up
+      this.gear = g;
+    }
+    this.shift = Math.max(0, this.shift - 1 / 60);
+    const rev = speed > 0.5 ? 0.3 + 0.7 * ((speed % GEAR) / GEAR) * Math.max(0.5, 1 - g * 0.04) : 0.15;
     const f = 42 + rev * 95 + g * 6 + (s.boosting ? 15 : 0);
     for (const e of this.engine) e.o.frequency.setTargetAtTime(f * e.mult, t, 0.05);
-    this.engineLp.frequency.setTargetAtTime(400 + rev * 900 + (s.boosting ? 500 : 0), t, 0.08);
-    let vol = s.running ? (0.08 + 0.05 * rev) * (s.airborne ? 0.8 : 1) : s.idle ? 0.04 : 0;
+    this.putter.frequency.setTargetAtTime(f / 2, t, 0.05);
+    // load: how hard the engine is working (the throttle), which opens the filter up
+    const load = s.running ? Math.max(0, Math.min(1, s.throttle ?? 1)) * (this.shift > 0 ? 0.2 : 1) : 0.3;
+    const cutoff = 220 + rev * 650 + load * 950 + (s.boosting ? 600 : 0);
+    this.engineLp.frequency.setTargetAtTime(cutoff, t, 0.06);
+    this.engineLp2.frequency.setTargetAtTime(cutoff * 1.4, t, 0.06);
+    let vol = s.running ? (0.06 + 0.04 * rev) * (0.7 + 0.4 * load) * (s.airborne ? 0.8 : 1) : s.idle ? 0.045 : 0;
     // a badly damaged engine misfires: the note stumbles now and then, more as it gets worse
     const health = s.health ?? 1;
     if (s.running && health < 0.4 && Math.random() < (0.4 - health) * 0.25) vol *= 0.25;

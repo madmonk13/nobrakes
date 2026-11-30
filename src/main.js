@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { Terrain, CHUNK_LEN, RAIL_X, animatePads, BIOME_NAMES } from './terrain.js';
 import { buildCar } from './car.js';
-import { setNight, HEADLIGHT_BEAMS } from './nightlights.js';
+import { setNight } from './nightlights.js';
 import { CarBody, CAR_HW, CAR_HL, MAX_HEALTH } from './physics.js';
 import { Traffic } from './traffic.js';
 import { steamPoint } from './vehicles.js';
@@ -152,7 +152,6 @@ let accumulator = 0;
 const prevPos = new THREE.Vector3();
 let prevFacing = 0;
 const view = { pos: new THREE.Vector3(), facing: 0 };
-let lit = false; // dark enough for the headlight beams to show
 let steerSmooth = 0;
 let fovKick = 0; // brief FOV punch when a turbo pad fires
 let shake = 0; // camera shake from hits, decays to 0
@@ -177,18 +176,20 @@ const ui = new UI({
     input.setSensitivity(k);
     writeSave(save);
   },
+  view: () => writeSave(save),
   nitroSide: (side) => {
     document.body.classList.toggle('nitro-right', side === 'right');
     writeSave(save);
   },
   reset: () => {
-    const { style, colors, touchSensitivity, nitroSide } = save; // resetting scores keeps the car, its paint job and your controls
+    const { style, colors, touchSensitivity, nitroSide, view } = save; // resetting scores keeps the car, its paint job and your controls
     clearSave();
     save = defaultSave();
     save.style = style;
     save.colors = colors;
     save.touchSensitivity = touchSensitivity;
     save.nitroSide = nitroSide;
+    save.view = view;
     writeSave(save);
     newCourse();
     ui.showMenu(save);
@@ -303,6 +304,7 @@ input.onKeyDown = (code) => {
   if (code === 'KeyM') return toggleMute();
   if (code === 'KeyP' || code === 'Escape') return setPaused(!paused);
   if (paused) return;
+  if (code === 'KeyC' && !ui.prefsOpen) return setView(save.view === 'car' ? 'chase' : 'car');
   if ((code === 'ArrowDown' || code === 'KeyS') && mode === 'run' && !body.crashed) {
     if (time - lastNoBrakes > 2.5) {
       lastNoBrakes = time;
@@ -479,6 +481,12 @@ function startCrash() {
   mode = 'crash';
   crashTimer = 0;
   crashCam.copy(camPos);
+  if (carInside) {
+    // watching the wreck from the driver's seat would be from inside it: step back behind it
+    const fx = Math.sin(view.facing), fz = Math.cos(view.facing), p = view.pos;
+    crashCam.set(p.x - fx * 9, 0, p.z - fz * 9);
+    crashCam.y = Math.max(p.y, terrain.height(crashCam.x, crashCam.z)) + 4;
+  }
   const kind = body.crashed.kind;
   if (kind === 'gap') sfx.fall();
   if (body.crashed.conked) {
@@ -622,7 +630,6 @@ function updateCarVisual(dt, snap = false) {
   else car.group.quaternion.slerp(qTarget, 1 - Math.exp(-dt * 12));
 
   const active = mode === 'run' || mode === 'crash';
-  if (lit) car.setBeam(traffic.clearAhead(view.pos.x - 1.3, view.pos.x + 1.3, view.pos.z + 1.7, 40, traffic.player), dt);
   car.animate(dt, {
     steer: mode === 'run' ? steerSmooth : 0,
     airborne: active && body.airborne,
@@ -640,12 +647,32 @@ const camTarget = new THREE.Vector3();
 const lookTarget = new THREE.Vector3();
 const crashCam = new THREE.Vector3();
 
+// the in-car view: the camera rides fixed at the driver's eye, looking out over the bonnet
+const EYE = new THREE.Vector3(), AHEAD = new THREE.Vector3();
+let carInside = false; // the car is drawn as seen from inside (its glass hidden)
+function driverView() {
+  car.group.updateMatrixWorld();
+  car.group.localToWorld(camTarget.fromArray(car.eye()));
+  AHEAD.set(0, -0.06, 1).applyQuaternion(car.group.quaternion); // (eyes a touch down, on the road)
+  lookTarget.copy(camTarget).addScaledVector(AHEAD, 10);
+}
+function setView(v) {
+  save.view = v;
+  writeSave(save);
+  if (ui.prefsOpen) ui.refreshPrefs();
+  ui.toast(v === 'car' ? 'In the car' : 'Behind the car');
+}
+
 let prefsShift = 0; // 0..1: how far the picture is nudged aside to clear the preferences panel
 
 function updateCamera(dt, snap = false) {
   const p = view.pos;
   const fx = Math.sin(view.facing), fz = Math.cos(view.facing);
-  if (mode === 'menu' && ui.prefsOpen) {
+  const inside = save.view === 'car' && (mode === 'run' || mode === 'ready');
+  if (inside !== carInside) car.setInside((carInside = inside));
+  if (inside) {
+    driverView();
+  } else if (mode === 'menu' && ui.prefsOpen) {
     // close-up, circling the car so the paint job can be seen
     const a = time * 0.5;
     camTarget.set(p.x + Math.sin(a) * 6, p.y + 1.8, p.z + Math.cos(a) * 6);
@@ -686,7 +713,7 @@ function updateCamera(dt, snap = false) {
     if (mode !== 'run') lookTarget.set(p.x + fx * ahead, p.y + lookDrop, p.z + fz * ahead);
   }
 
-  if (snap) {
+  if (snap || inside) {
     camPos.copy(camTarget);
     camLook.copy(lookTarget);
   } else {
@@ -727,7 +754,6 @@ function updateCamera(dt, snap = false) {
   clouds.update(dt, camera);
   env.update(dt, camera, renderer);
   setNight(env.dark ?? 0);
-  lit = HEADLIGHT_BEAMS && (env.dark ?? 0) > 0.2;
 }
 
 // ---------- loop ----------
@@ -778,7 +804,7 @@ function frame(now) {
   if (mode === 'run' || mode === 'crash') updateRun(dt);
   // traffic keeps moving behind the menu too, so the highway feels alive
   traffic.setPlayer(body.pos, body.facing, body.speed);
-  traffic.update(dt, body.pos.z, lit);
+  traffic.update(dt, body.pos.z);
   for (const hit of traffic.hits) {
     hazardFx.crosser(hit, hit.vehicle.mesh.children[0]?.material?.color?.getHex?.() ?? 0xcccccc);
     if (Math.abs(hit.z - body.pos.z) < 150) sfx.thud(hit.ball.kind === 'bale' ? 'hay' : 'rock');
@@ -790,6 +816,8 @@ function frame(now) {
   sfx.update({
     running: mode === 'run' && !body.crashed, idle: mode === 'ready', speed: body.speed, contact: body.contact,
     slip: body.slip, airborne: body.airborne, boosting: body.boosting, health: body.health / MAX_HEALTH,
+    // the engine always pulls: flat out while it's catching up to cruising speed, easier once there
+    throttle: mode === 'run' && (body.boosting || body.speed < cruiseAt(body.pos.z) - 0.5) ? 1 : 0.45,
   });
   animatePads(dt);
   terrain.animate(dt);

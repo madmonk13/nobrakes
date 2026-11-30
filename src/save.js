@@ -21,6 +21,7 @@ export function defaultSave() {
     colors: { ...DEFAULT_COLORS }, // preferences: body, stripe and rim colours
     touchSensitivity: DEFAULT_SENSITIVITY, // preference: how touch steering responds to a drag
     nitroSide: 'left', // preference: the on-screen NITRO button's corner, 'left' or 'right'
+    view: 'chase', // preference: the camera while driving, 'chase' (behind the car) or 'car' (the driver's seat)
   };
 }
 
@@ -39,6 +40,7 @@ export function loadSave() {
     save.colors = cleanColors(save.colors);
     if (!STYLE_IDS.includes(save.style)) save.style = DEFAULT_STYLE;
     if (save.nitroSide !== 'right') save.nitroSide = 'left';
+    if (save.view !== 'car') save.view = 'chase';
     const sens = Number(save.touchSensitivity);
     save.touchSensitivity = Number.isFinite(sens) ? Math.min(SENS_MAX, Math.max(SENS_MIN, sens)) : DEFAULT_SENSITIVITY;
     return save;

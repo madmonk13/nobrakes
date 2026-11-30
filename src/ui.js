@@ -39,7 +39,7 @@ const PALETTE = [
 
 export class UI {
   constructor(handlers) {
-    this.h = handlers; // { play, endRun, pause, reset, style(id), colors(colors), sensitivity(k), nitroSide(side) }
+    this.h = handlers; // { play, endRun, pause, reset, style(id), colors(colors), sensitivity(k), nitroSide(side), view(v) }
     this.lastScore = -1;
     this.prefsOpen = false; // the preferences panel is up; main.js frames the car close-up
     this.helpOpen = false; // the how-to-play panel is up
@@ -113,9 +113,18 @@ export class UI {
       this.h.sensitivity(DEFAULT_SENSITIVITY);
       this.save.nitroSide = 'left';
       this.h.nitroSide('left');
+      this.save.view = 'chase';
+      this.h.view('chase');
       this.refreshPrefs();
     };
-    for (const b of document.querySelectorAll('.side-chip')) {
+    for (const b of document.querySelectorAll('#view-chips .side-chip')) {
+      b.onclick = () => {
+        this.save.view = b.dataset.view;
+        this.h.view(b.dataset.view);
+        this.refreshPrefs();
+      };
+    }
+    for (const b of document.querySelectorAll('#pref-nitro-side .side-chip')) {
       b.onclick = () => {
         this.save.nitroSide = b.dataset.side;
         this.h.nitroSide(b.dataset.side);
@@ -163,7 +172,8 @@ export class UI {
   refreshPrefs() {
     this.showSensitivity();
     for (const b of document.querySelectorAll('.style-chip')) b.classList.toggle('selected', b.dataset.style === this.save.style);
-    for (const b of document.querySelectorAll('.side-chip')) b.classList.toggle('selected', b.dataset.side === this.save.nitroSide);
+    for (const b of document.querySelectorAll('#pref-nitro-side .side-chip')) b.classList.toggle('selected', b.dataset.side === this.save.nitroSide);
+    for (const b of document.querySelectorAll('#view-chips .side-chip')) b.classList.toggle('selected', b.dataset.view === this.save.view);
     for (const row of document.querySelectorAll('.pref[data-pref]')) {
       const current = this.save.colors[row.dataset.pref];
       let matched = false;
