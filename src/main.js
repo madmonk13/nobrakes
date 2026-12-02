@@ -7,7 +7,7 @@ import { Traffic } from './traffic.js';
 import { steamPoint } from './vehicles.js';
 import { Input } from './input.js';
 import { UI } from './ui.js';
-import { loadSave, writeSave, clearSave, defaultSave } from './save.js';
+import { loadSave, writeSave, clearSave, defaultSave, loadGraphics } from './save.js';
 import { Mountains, Clouds, Smoke } from './scenery.js';
 import { Environment } from './environment.js';
 import { CoinFx, HazardFx } from './effects.js';
@@ -46,15 +46,23 @@ function cruiseAt(z) {
 
 // ---------- renderer & scene ----------
 const canvas = document.getElementById('game');
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
-// 1.5 looks as sharp as 2-3x on a phone for well under half the pixels
-renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
-renderer.shadowMap.enabled = true;
+// Graphics (Settings): high is everything below; low (picked, or on 'auto' after it was too slow
+// here last time) leaves out what costs older phones and tablets most: antialiasing, the sun's
+// shadows, and some pixels
+const GFX = loadGraphics();
+const LOW = GFX.low;
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: !LOW });
+// 1.5 looks as sharp as 2-3x on a phone for well under half the pixels; and if frames run slow it
+// eases down (see adaptResolution), as far as MIN_RATIO
+const MAX_RATIO = LOW ? 1 : 1.5, MIN_RATIO = LOW ? 0.6 : 0.75;
+let pixelRatio = Math.min(window.devicePixelRatio, MAX_RATIO);
+renderer.setPixelRatio(pixelRatio);
+renderer.shadowMap.enabled = !LOW;
 renderer.shadowMap.type = THREE.PCFShadowMap;
 
 const scene = new THREE.Scene();
 
-const camera = new THREE.PerspectiveCamera(62, 1, 0.1, 2500);
+const camera = new THREE.PerspectiveCamera(62, 1, 0.1, LOW ? 1600 : 2500);
 
 const hemi = new THREE.HemisphereLight(0xe2f2ff, 0xb4c6da, 1.7);
 scene.add(hemi);
@@ -177,6 +185,13 @@ const ui = new UI({
     writeSave(save);
   },
   view: () => writeSave(save),
+  // a new graphics setting builds a new renderer: start again with it
+  graphics: (g) => {
+    save.graphics = g;
+    save.autoLow = false;
+    writeSave(save);
+    location.reload();
+  },
   nitroSide: (side) => {
     document.body.classList.toggle('nitro-right', side === 'right');
     writeSave(save);
@@ -827,6 +842,37 @@ function frame(now) {
   updateCarVisual(dt);
   updateCamera(dt);
   renderer.render(scene, camera);
+  if (mode === 'run') adaptResolution(dt);
+}
+
+// Resolution that follows the frame rate: while you're driving, if frames take much longer than
+// they should the pixel ratio comes down a step (as far as MIN_RATIO), and goes back up when there's
+// room again. On 'auto', still too slow at the lowest step: the sun's shadows go, and it starts on
+// low next time.
+let frameAvg = 1 / 60, adaptClock = 0, slowChecks = 0;
+function adaptResolution(dt) {
+  frameAvg += (dt - frameAvg) * 0.05;
+  adaptClock += dt;
+  if (adaptClock < 2) return;
+  adaptClock = 0;
+  const target = frameGap(false) / 1000 + refresh / 2000;
+  let next = pixelRatio;
+  if (frameAvg > target * 1.3) next = Math.max(MIN_RATIO, pixelRatio * 0.85);
+  else if (frameAvg < target * 1.05) next = Math.min(MAX_RATIO, window.devicePixelRatio, pixelRatio * 1.1);
+  if (Math.abs(next - pixelRatio) > 0.01) {
+    pixelRatio = next;
+    renderer.setPixelRatio(pixelRatio);
+    resize();
+  }
+  if (GFX.mode === 'auto' && !LOW && pixelRatio <= MIN_RATIO + 0.01 && frameAvg > target * 1.5) {
+    if (++slowChecks >= 2 && renderer.shadowMap.enabled) {
+      renderer.shadowMap.enabled = false;
+      scene.traverse((o) => o.material && [].concat(o.material).forEach((m) => (m.needsUpdate = true)));
+      save.autoLow = true;
+      writeSave(save);
+      ui.toast('Lighter graphics on (see Settings)');
+    }
+  } else slowChecks = 0;
 }
 
 // where to draw the car this frame: between the last two physics steps while it's moving
@@ -843,6 +889,13 @@ function updateView() {
 newCourse();
 ui.showMenu(save);
 requestAnimationFrame(frame);
+// the loading screen comes down once the first frames are on screen
+requestAnimationFrame(() => requestAnimationFrame(() => {
+  const el = document.getElementById('loading');
+  if (!el) return;
+  el.classList.add('done');
+  setTimeout(() => el.remove(), 600);
+}));
 
 // handy for debugging from the console
 window.__nobrakes = { input, body, traffic, get mode() { return mode; }, get terrain() { return terrain; }, get save() { return save; }, get run() { return run; }, sfx, env, car };

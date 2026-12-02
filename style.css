@@ -437,3 +437,42 @@ h2 { margin: 0; font-size: 26px; }
   .stat .value { font-size: 18px; }
   .big-dist { font-size: 42px; }
 }
+
+/* the loading screen */
+#loading {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  background: linear-gradient(#8fc6f2, #d4ecff);
+  transition: opacity 0.5s ease;
+}
+#loading.done { opacity: 0; pointer-events: none; }
+#loading h1 { font-size: 54px; }
+.load-bar {
+  position: relative;
+  width: min(280px, 70vw);
+  height: 12px;
+  border-radius: 999px;
+  background: rgba(29, 34, 48, 0.15);
+  overflow: hidden;
+}
+/* (no way to know how far along it is: a stripe that runs back and forth) */
+.load-run {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 35%;
+  border-radius: 999px;
+  background: var(--accent);
+  animation: load-run 1.1s ease-in-out infinite alternate;
+}
+@keyframes load-run {
+  from { left: -5%; }
+  to { left: 70%; }
+}
+#load-text { font-size: 16px; font-weight: 600; color: var(--ink-soft); }

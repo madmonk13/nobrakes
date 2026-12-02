@@ -124,6 +124,11 @@ export class UI {
         this.refreshPrefs();
       };
     }
+    for (const b of document.querySelectorAll('#gfx-chips .side-chip')) {
+      b.onclick = () => {
+        if (b.dataset.gfx !== this.save.graphics) this.h.graphics(b.dataset.gfx);
+      };
+    }
     for (const b of document.querySelectorAll('#pref-nitro-side .side-chip')) {
       b.onclick = () => {
         this.save.nitroSide = b.dataset.side;
@@ -174,6 +179,7 @@ export class UI {
     for (const b of document.querySelectorAll('.style-chip')) b.classList.toggle('selected', b.dataset.style === this.save.style);
     for (const b of document.querySelectorAll('#pref-nitro-side .side-chip')) b.classList.toggle('selected', b.dataset.side === this.save.nitroSide);
     for (const b of document.querySelectorAll('#view-chips .side-chip')) b.classList.toggle('selected', b.dataset.view === this.save.view);
+    for (const b of document.querySelectorAll('#gfx-chips .side-chip')) b.classList.toggle('selected', b.dataset.gfx === this.save.graphics);
     for (const row of document.querySelectorAll('.pref[data-pref]')) {
       const current = this.save.colors[row.dataset.pref];
       let matched = false;

@@ -27,6 +27,12 @@
   </script>
 </head>
 <body>
+  <!-- the loading screen, up until the first frame's drawn (main.js takes it away) -->
+  <div id="loading">
+    <h1>No <span>Brakes</span></h1>
+    <div class="load-bar"><div class="load-run"></div></div>
+    <div id="load-text">Loading</div>
+  </div>
   <canvas id="game"></canvas>
 
   <!-- In-run HUD -->
@@ -107,6 +113,14 @@
         <div class="styles" id="view-chips">
           <button class="side-chip" data-view="chase">Behind</button>
           <button class="side-chip" data-view="car">In the car</button>
+        </div>
+      </div>
+      <div class="pref pref-inline">
+        <div class="pref-label">Graphics</div>
+        <div class="styles" id="gfx-chips">
+          <button class="side-chip" data-gfx="auto">Auto</button>
+          <button class="side-chip" data-gfx="high">High</button>
+          <button class="side-chip" data-gfx="low">Low</button>
         </div>
       </div>
       <div class="pref" id="pref-nitro-side">

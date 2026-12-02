@@ -22,6 +22,8 @@ export function defaultSave() {
     touchSensitivity: DEFAULT_SENSITIVITY, // preference: how touch steering responds to a drag
     nitroSide: 'left', // preference: the on-screen NITRO button's corner, 'left' or 'right'
     view: 'chase', // preference: the camera while driving, 'chase' (behind the car) or 'car' (the driver's seat)
+    graphics: 'auto', // preference: 'auto' (sharp, easing off if it's slow), 'high' or 'low' (for older phones and tablets)
+    autoLow: false, // on 'auto', it was too slow here last time: start light
   };
 }
 
@@ -30,6 +32,12 @@ function cleanColors(colors) {
   const out = { ...DEFAULT_COLORS };
   for (const k of Object.keys(out)) if (typeof colors?.[k] === 'string' && HEX.test(colors[k])) out[k] = colors[k].toLowerCase();
   return out;
+}
+
+// Just the graphics preference, read before anything's built (the renderer's set up from it)
+export function loadGraphics() {
+  const s = loadSave();
+  return { mode: s.graphics, low: s.graphics === 'low' || (s.graphics === 'auto' && s.autoLow) };
 }
 
 export function loadSave() {
@@ -41,6 +49,8 @@ export function loadSave() {
     if (!STYLE_IDS.includes(save.style)) save.style = DEFAULT_STYLE;
     if (save.nitroSide !== 'right') save.nitroSide = 'left';
     if (save.view !== 'car') save.view = 'chase';
+    if (!['auto', 'high', 'low'].includes(save.graphics)) save.graphics = 'auto';
+    save.autoLow = save.autoLow === true;
     const sens = Number(save.touchSensitivity);
     save.touchSensitivity = Number.isFinite(sens) ? Math.min(SENS_MAX, Math.max(SENS_MIN, sens)) : DEFAULT_SENSITIVITY;
     return save;
